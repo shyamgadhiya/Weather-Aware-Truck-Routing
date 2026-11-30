@@ -139,3 +139,45 @@ def test_backtrack_spur_detection_and_polyline_decode():
     # Round-trip decode check on precision-6 polyline
     decoded = decode_polyline("_izlhA_izlhA_ibE_ibE", precision=6)
     assert len(decoded) == 2
+
+
+def test_weather_open_meteo_429_falls_back_to_metno(monkeypatch):
+    from django.core.cache import cache
+
+    from routing.clients import weather_client
+    from routing.clients.http import UpstreamServiceError
+
+    cache.clear()
+    calls = []
+
+    def fake_get_json(url, params=None, headers=None):
+        calls.append(url)
+        if "open-meteo" in url:
+            raise UpstreamServiceError("api.open-meteo.com returned HTTP 429: Daily API request limit exceeded.", status_code=429)
+        return {
+            "properties": {
+                "timeseries": [
+                    {
+                        "time": "2026-11-30T12:00:00Z",
+                        "data": {
+                            "instant": {"details": {"wind_speed": 10.0, "air_temperature": 12.0}},
+                            "next_1_hours": {
+                                "summary": {"symbol_code": "heavyrain"},
+                                "details": {"precipitation_amount": 12.7},
+                            },
+                        },
+                    }
+                ]
+            }
+        }
+
+    monkeypatch.setattr(weather_client, "get_json", fake_get_json)
+    out = weather_client.fetch_hourly_weather_batch([(-87.62, 41.87)])
+    assert len(out) == 1
+    sample = out[0]["2026-11-30T12:00Z"]
+    assert sample.wind_mph == pytest.approx(22.37, abs=0.05)
+    assert sample.rain_in_hr == pytest.approx(0.5, abs=0.01)
+    assert sample.snow_in_hr == 0.0
+    assert sample.weather_code == 65
+    assert any("met.no" in c for c in calls)
+    cache.clear()
