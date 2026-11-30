@@ -26,7 +26,7 @@ interface RouteMapProps {
 
 const DEFAULT_STYLE =
   (import.meta.env.VITE_MAP_STYLE_URL as string | undefined) ||
-  "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
+  "https://tiles.openfreemap.org/styles/positron";
 
 const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -218,21 +218,11 @@ export function RouteMap({
         type: "circle",
         source: "checkpoints",
         paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            4,
-            ["case", ["get", "isActive"], 3.2, 0],
-            7,
-            ["case", ["get", "isActive"], 5, 2.5],
-            10,
-            ["case", ["get", "isActive"], 6.5, 4],
-          ],
+          "circle-radius": ["case", ["get", "isActive"], 6.5, 4],
           "circle-color": ["get", "color"],
-          "circle-opacity": ["case", ["get", "isActive"], 0.95, 0.45],
+          "circle-opacity": ["case", ["get", "isActive"], 1, 0.45],
           "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": ["case", ["get", "isActive"], 1.6, 0.8],
+          "circle-stroke-width": ["case", ["get", "isActive"], 2, 1],
         },
       });
 
@@ -272,13 +262,7 @@ export function RouteMap({
 
     mapRef.current = map;
 
-    const resizeObserver = new ResizeObserver(() => {
-      map.resize();
-    });
-    resizeObserver.observe(containerRef.current);
-
     return () => {
-      resizeObserver.disconnect();
       popupRef.current?.remove();
       originMarkerRef.current?.remove();
       destMarkerRef.current?.remove();
@@ -372,12 +356,7 @@ export function RouteMap({
         }
       }
       if (!bounds.isEmpty()) {
-        map.resize();
-        map.fitBounds(bounds, {
-          padding: { top: 64, bottom: 130, left: 56, right: 56 },
-          maxZoom: 12,
-          duration: 700,
-        });
+        map.fitBounds(bounds, { padding: { top: 60, bottom: 130, left: 50, right: 50 }, duration: 700 });
       }
     };
 
