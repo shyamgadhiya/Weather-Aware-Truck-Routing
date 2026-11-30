@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: weather-truck-routing-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: weather-truck-routing-cache
+          property: connectionString
+      - key: DATABASE_URL
+        fromDatabase:
+          name: weather-truck-routing-db
+          property: connectionString
+      - key: MAPBOX_ACCESS_TOKEN
+        sync: false
+
+  - type: keyvalue
+    name: weather-truck-routing-cache
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  - name: weather-truck-routing-db
+    plan: free
