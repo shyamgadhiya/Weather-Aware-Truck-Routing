@@ -2,6 +2,7 @@ services:
   - type: web
     name: weather-truck-routing-api
     runtime: docker
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /api/health/
@@ -12,6 +13,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
       - key: REDIS_URL
         fromService:
           type: keyvalue
@@ -28,6 +31,7 @@ services:
     name: weather-truck-routing-cache
     plan: free
     maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
 
 databases:
   - name: weather-truck-routing-db
